@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scorecard — Mock Test Analysis</title>
+<style>
+:root{
+  --ink:#141B2D;
+  --paper:#EEF1F6;
+  --panel:#FFFFFF;
+  --line:#C7D0E0;
+  --muted:#5B6577;
+  --strong:#1E7A46;
+  --strong-bg:#E3F3E9;
+  --weak:#B23A2E;
+  --weak-bg:#FBE6E3;
+  --avg:#B8860B;
+  --avg-bg:#FBF1DC;
+  --accent:#2A4BA0;
+  --accent2:#D4A017;
+  --radius:10px;
+  --serif:'Source Serif 4','Georgia',serif;
+  --sans:'Inter','Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono','Courier New',monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh;}
+.app{max-width:960px;margin:0 auto;padding:24px 18px 80px;}
+.brandbar{display:flex;align-items:baseline;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:24px;}
+.brandbar .mark{font-family:var(--serif);font-weight:700;font-size:1.6rem;letter-spacing:-0.01em;}
+.brandbar .mark span{color:var(--accent);}
+.brandbar .tag{font-family:var(--mono);font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0 0 6px;}
+h1{font-size:1.6rem;} h2{font-size:1.25rem;} h3{font-size:1.05rem;}
+p.lead{color:var(--muted);margin:0 0 20px;font-size:0.95rem;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr;}}
+label{display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;font-family:var(--sans);font-size:0.95rem;background:#fff;color:var(--ink);}
+textarea{resize:vertical;min-height:70px;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.field{margin-bottom:14px;}
+.charcount{font-size:0.72rem;color:var(--muted);text-align:right;margin-top:2px;}
+button{font-family:var(--sans);font-weight:600;font-size:0.92rem;cursor:pointer;border-radius:7px;border:1.5px solid var(--ink);padding:11px 18px;background:var(--ink);color:#fff;transition:transform .08s ease;}
+button:hover{transform:translateY(-1px);}
+button:active{transform:translateY(0);}
+button.secondary{background:#fff;color:var(--ink);}
+button.ghost{background:transparent;color:var(--accent);border-color:var(--line);}
+button.danger{background:#fff;color:var(--weak);border-color:var(--weak);}
+button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px;}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:22px;cursor:pointer;text-align:left;width:100%;color:var(--ink);}
+.tile:hover{border-color:var(--accent);}
+.tile .num{font-family:var(--mono);font-size:0.75rem;color:var(--accent);}
+.tile h3{margin:0;} .tile p{margin:0;color:var(--muted);font-size:0.85rem;}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+@media(max-width:700px){.menu-grid{grid-template-columns:1fr;}}
+.pill{display:inline-block;font-family:var(--mono);font-size:0.72rem;font-weight:600;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.03em;}
+.pill.strong{background:var(--strong-bg);color:var(--strong);}
+.pill.weak{background:var(--weak-bg);color:var(--weak);}
+.pill.avg{background:var(--avg-bg);color:var(--avg);}
+table{width:100%;border-collapse:collapse;font-size:0.88rem;}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);}
+th{font-size:0.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);}
+tr:hover td{background:#F5F7FB;}
+.bar-outer{width:100%;height:8px;background:#E5E9F1;border-radius:4px;overflow:hidden;}
+.bar-inner{height:100%;border-radius:4px;}
+.mistake-row{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;position:relative;background:#FBFCFE;}
+.mistake-row .rm{position:absolute;top:8px;right:8px;background:transparent;border:none;color:var(--weak);font-size:1.1rem;padding:2px 6px;}
+.backlink{background:none;border:none;color:var(--accent);font-weight:600;padding:0;margin-bottom:14px;font-size:0.9rem;cursor:pointer;}
+.backlink:hover{text-decoration:underline;}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:var(--radius);}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:0.85rem;z-index:50;}
+.section-tag{font-family:var(--mono);font-size:0.7rem;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;display:block;}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{padding:6px 12px;border:1.5px solid var(--line);border-radius:20px;font-size:0.82rem;cursor:pointer;background:#fff;}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+.treeitem{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);}
+.indent1{padding-left:20px;} .indent2{padding-left:40px;}
+.small{font-size:0.8rem;color:var(--muted);}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:0.78rem;color:var(--ink);}
+.iconbtn.danger{color:var(--weak);border-color:var(--weak);}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0;}
+.loading{padding:60px 0;text-align:center;color:var(--muted);}
+.errbox{padding:16px;border:1.5px solid var(--weak);background:var(--weak-bg);border-radius:var(--radius);color:var(--weak);margin-bottom:16px;}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="loading">Loading your data…</div></div>
+
+<script>
+/* ---------------- API LAYER (real database via backend) ---------------- */
+const API = "/api";
+
+async function apiGet(path){
+  const r = await fetch(API + path);
+  if(!r.ok) throw new Error("Request failed: " + path);
+  return r.json();
+}
+async function apiSend(method, path, body){
+  const r = await fetch(API + path, {
+    method, headers:{ "Content-Type":"application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(!r.ok){ const t = await r.json().catch(()=>({})); throw new Error(t.error || "Request failed: " + path); }
+  return r.json();
+}
+
+let db = { subjects: [] };
+let tests = [];
+let loadError = null;
+
+async function refreshData(){
+  const data = await apiGet("/data");
+  db = { subjects: data.subjects };
+  tests = data.tests;
+}
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+
+/* ---------------- STATE / ROUTER ---------------- */
+let state = { page: "home" };
+
+async function go(page, extra){
+  state = { page, ...extra };
+  render();
+  window.scrollTo(0,0);
+}
+
+function toast(msg){
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+/* ---------------- ANALYSIS ALGORITHM ---------------- */
+// Weighted accuracy: recent tests count more (exponential recency weight).
+// Classification thresholds: weak <55%, average 55-75%, strong >75%.
+function classify(pct){
+  if(pct < 55) return "weak";
+  if(pct < 75) return "avg";
+  return "strong";
+}
+function pillLabel(c){ return c==="weak" ? "Weak" : c==="avg" ? "Average" : "Strong"; }
+
+function analyze(testList, keyFn){
+  const groups = {};
+  const sorted = [...testList].sort((a,b)=> new Date(a.date) - new Date(b.date));
+  sorted.forEach(t=>{
+    const key = keyFn(t);
+    if(!key) return;
+    if(!groups[key]) groups[key] = { correct:0, total:0, count:0, history:[] };
+    const g = groups[key];
+    g.count++;
+    g.correct += t.correct; g.total += t.total;
+    g.history.push({ date:t.date, acc: t.total? (t.correct/t.total*100):0 });
+  });
+  Object.keys(groups).forEach(key=>{
+    const g = groups[key];
+    let wsum=0, wtot=0;
+    g.history.forEach((h,i)=>{
+      const w = Math.pow(1.35, i);
+      wsum += h.acc * w; wtot += w;
+    });
+    g.weightedAcc = wtot ? (wsum/wtot) : 0;
+    g.rawAcc = g.total ? (g.correct/g.total*100) : 0;
+    const n = g.history.length;
+    if(n>=2){
+      const mid = Math.ceil(n/2);
+      const firstAvg = g.history.slice(0,mid).reduce((s,h)=>s+h.acc,0)/mid;
+      const secondAvg = g.history.slice(mid).reduce((s,h)=>s+h.acc,0)/(n-mid || 1);
+      g.trend = secondAvg - firstAvg;
+    } else g.trend = 0;
+    g.classification = classify(g.weightedAcc);
+  });
+  return groups;
+}
+
+function subjectName(id){ const s=db.subjects.find(s=>s.id===id); return s?s.name:"—"; }
+function topicName(subId, topId){ const s=db.subjects.find(s=>s.id===subId); const t=s&&s.topics.find(t=>t.id===topId); return t?t.name:"—"; }
+function chapterName(subId, topId, chId){ const s=db.subjects.find(s=>s.id===subId); const t=s&&s.topics.find(t=>t.id===topId); const c=t&&t.chapters.find(c=>c.id===chId); return c?c.name:"—"; }
+
+/* ---------------- RENDER HELPERS ---------------- */
+function el(html){ const d=document.createElement("div"); d.innerHTML=html; return d.firstElementChild; }
+function esc(s){ return (s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function pillFor(c){ return `<span class="pill ${c}">${pillLabel(c)}</span>`; }
+function barFor(pct, c){
+  const color = c==="weak" ? "var(--weak)" : c==="avg" ? "var(--avg)" : "var(--strong)";
+  return `<div class="bar-outer"><div class="bar-inner" style="width:${Math.max(2,pct)}%;background:${color}"></div></div>`;
+}
+
+/* ---------------- PAGES ---------------- */
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  app.appendChild(el(`
+    <div class="brandbar">
+      <div class="mark">Score<span>card</span></div>
+      <div class="tag">Mock Test Analysis</div>
+    </div>
+  `));
+
+  if(loadError){
+    app.appendChild(el(`<div class="errbox">Couldn't reach the database: ${esc(loadError)}. Check the server's DATABASE_URL and reload.</div>`));
+    return;
+  }
+
+  if(state.page === "home") app.appendChild(pageHome());
+  else if(state.page === "newtest") app.appendChild(pageNewTestStep1());
+  else if(state.page === "newtest_mistakes") app.appendChild(pageNewTestMistakes());
+  else if(state.page === "newtest_result") app.appendChild(pageNewTestResult());
+  else if(state.page === "progress") app.appendChild(pageProgressHome());
+  else if(state.page === "progress_overall") app.appendChild(pageProgressOverall());
+  else if(state.page === "progress_subject") app.appendChild(pageProgressSubject());
+  else if(state.page === "modify") app.appendChild(pageModifyHome());
+  else if(state.page === "modify_entries") app.appendChild(pageModifyEntries());
+  else if(state.page === "modify_edit") app.appendChild(pageModifyEditEntry());
+  else if(state.page === "modify_db") app.appendChild(pageModifyDB());
+}
+
+/* ---- HOME ---- */
+function pageHome(){
+  const wrap = el(`<div></div>`);
+  wrap.appendChild(el(`<h1>Main menu</h1><p class="lead">Log a test, review your progress, or edit your data.</p>`));
+  const grid = el(`<div class="menu-grid"></div>`);
+  const items = [
+    ["01","New Test Entry","Log a mock test, record mistakes, see instant analysis.", ()=>go("newtest")],
+    ["02","Progress","Track strong and weak topics across all your tests.", ()=>go("progress")],
+    ["03","Modify","Edit past tests or update your subject/topic/chapter list.", ()=>go("modify")]
+  ];
+  items.forEach(([n,title,desc,fn])=>{
+    const t = el(`<button class="tile"><span class="num">${n}</span><h3>${title}</h3><p>${desc}</p></button>`);
+    t.onclick = fn;
+    grid.appendChild(t);
+  });
+  wrap.appendChild(grid);
+
+  if(tests.length){
+    const recent = [...tests].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,3);
+    const card = el(`<div class="card" style="margin-top:20px;"><span class="section-tag">Recent tests</span></div>`);
+    const table = el(`<table><thead><tr><th>Date</th><th>Subject / Chapter</th><th>Score</th></tr></thead><tbody></tbody></table>`);
+    recent.forEach(t=>{
+      table.querySelector("tbody").appendChild(el(`<tr><td>${t.date}</td><td>${esc(subjectName(t.subject))} — ${esc(chapterName(t.subject,t.topic,t.chapter))}</td><td>${t.correct}/${t.total}</td></tr>`));
+    });
+    card.appendChild(table);
+    wrap.appendChild(card);
+  }
+  return wrap;
+}
+
+/* ---- NEW TEST: STEP 1 (details) ---- */
+let draftTest = null;
+
+function pageNewTestStep1(){
+  draftTest = draftTest || { date: new Date().toISOString().slice(0,10), subject:"", topic:"", chapter:"", total:"", correct:"", wrong:"", mistakes: [] };
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to main</button>`); back.onclick=()=>{draftTest=null; go("home");};
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>New test entry</h1><p class="lead">Step 1 of 2 — test details.</p>`));
+
+  const card = el(`<div class="card"></div>`);
+  card.appendChild(el(`<div class="field"><label>Date</label><input type="date" id="f_date" value="${draftTest.date}"></div>`));
+
+  const subOpts = db.subjects.map(s=>`<option value="${s.id}" ${s.id===draftTest.subject?"selected":""}>${esc(s.name)}</option>`).join("");
+  card.appendChild(el(`<div class="field"><label>Subject</label><select id="f_subject"><option value="">Select subject</option>${subOpts}</select></div>`));
+
+  const topicWrap = el(`<div class="field"><label>Topic</label><select id="f_topic"><option value="">Select topic</option></select></div>`);
+  card.appendChild(topicWrap);
+  const chapWrap = el(`<div class="field"><label>Chapter</label><select id="f_chapter"><option value="">Select chapter</option></select></div>`);
+  card.appendChild(chapWrap);
+
+  function fillTopics(){
+    const s = db.subjects.find(s=>s.id===card.querySelector("#f_subject").value);
+    const sel = card.querySelector("#f_topic");
+    sel.innerHTML = `<option value="">Select topic</option>` + (s? s.topics.map(t=>`<option value="${t.id}" ${t.id===draftTest.topic?"selected":""}>${esc(t.name)}</option>`).join("") : "");
+    fillChapters();
+  }
+  function fillChapters(){
+    const s = db.subjects.find(s=>s.id===card.querySelector("#f_subject").value);
+    const t = s && s.topics.find(t=>t.id===card.querySelector("#f_topic").value);
+    const sel = card.querySelector("#f_chapter");
+    sel.innerHTML = `<option value="">Select chapter</option>` + (t? t.chapters.map(c=>`<option value="${c.id}" ${c.id===draftTest.chapter?"selected":""}>${esc(c.name)}</option>`).join("") : "");
+  }
+  card.querySelector("#f_subject").addEventListener("change", fillTopics);
+  card.querySelector("#f_topic").addEventListener("change", fillChapters);
+
+  const g3 = el(`<div class="grid3"></div>`);
+  g3.appendChild(el(`<div class="field"><label>Total questions</label><input type="number" min="0" id="f_total" value="${draftTest.total}"></div>`));
+  g3.appendChild(el(`<div class="field"><label>Correct</label><input type="number" min="0" id="f_correct" value="${draftTest.correct}"></div>`));
+  g3.appendChild(el(`<div class="field"><label>Wrong</label><input type="number" min="0" id="f_wrong" value="${draftTest.wrong}"></div>`));
+  card.appendChild(g3);
+
+  wrap.appendChild(card);
+
+  const btnrow = el(`<div class="btnrow"><button id="next">Next: add mistake notes &rarr;</button></div>`);
+  wrap.appendChild(btnrow);
+
+  setTimeout(()=>{ fillTopics(); if(draftTest.chapter){ card.querySelector("#f_chapter").value = draftTest.chapter; } }, 0);
+
+  btnrow.querySelector("#next").onclick = ()=>{
+    const subject = card.querySelector("#f_subject").value;
+    const topic = card.querySelector("#f_topic").value;
+    const chapter = card.querySelector("#f_chapter").value;
+    const total = parseInt(card.querySelector("#f_total").value||"0",10);
+    const correct = parseInt(card.querySelector("#f_correct").value||"0",10);
+    const wrong = parseInt(card.querySelector("#f_wrong").value||"0",10);
+    if(!subject || !topic || !chapter){ toast("Select subject, topic and chapter"); return; }
+    if(!total || correct+wrong>total){ toast("Check question counts — correct+wrong can't exceed total"); return; }
+    draftTest.date = card.querySelector("#f_date").value || draftTest.date;
+    draftTest.subject=subject; draftTest.topic=topic; draftTest.chapter=chapter;
+    draftTest.total=total; draftTest.correct=correct; draftTest.wrong=wrong;
+    go("newtest_mistakes");
+  };
+  return wrap;
+}
+
+/* ---- NEW TEST: STEP 2 (mistake remarks) ---- */
+function pageNewTestMistakes(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back</button>`); back.onclick=()=>go("newtest");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Mistake notes</h1><p class="lead">Add a note for each question you got wrong (optional but recommended). Max 1000 characters each.</p>`));
+
+  const list = el(`<div id="mlist"></div>`);
+  function redraw(){
+    list.innerHTML = "";
+    draftTest.mistakes.forEach((m,i)=>{
+      const row = el(`
+        <div class="mistake-row">
+          <button class="rm" title="Remove">&times;</button>
+          <div class="field"><label>Question / reference</label><input type="text" data-i="${i}" class="q" value="${esc(m.question)}" placeholder="e.g. Q14, or topic detail"></div>
+          <div class="field"><label>Remarks (max 1000 chars)</label><textarea data-i="${i}" class="r" maxlength="1000" placeholder="What went wrong, why, what to revise...">${esc(m.remark)}</textarea><div class="charcount"><span class="cc">${m.remark.length}</span>/1000</div></div>
+        </div>`);
+      row.querySelector(".rm").onclick = ()=>{ draftTest.mistakes.splice(i,1); redraw(); };
+      row.querySelector(".q").addEventListener("input", e=>{ draftTest.mistakes[i].question = e.target.value; });
+      const ta = row.querySelector(".r");
+      ta.addEventListener("input", e=>{ draftTest.mistakes[i].remark = e.target.value; row.querySelector(".cc").textContent = e.target.value.length; });
+      list.appendChild(row);
+    });
+    if(!draftTest.mistakes.length){
+      list.appendChild(el(`<div class="empty">No mistake notes added yet.</div>`));
+    }
+  }
+  redraw();
+  wrap.appendChild(list);
+
+  const addBtn = el(`<button class="secondary">+ Add mistake note</button>`);
+  addBtn.onclick = ()=>{ draftTest.mistakes.push({question:"", remark:""}); redraw(); };
+  wrap.appendChild(el(`<div class="btnrow"></div>`)).appendChild(addBtn);
+
+  const submitRow = el(`<div class="btnrow" style="margin-top:20px;"><button id="submit">Submit test</button></div>`);
+  wrap.appendChild(submitRow);
+  submitRow.querySelector("#submit").onclick = async ()=>{
+    const btn = submitRow.querySelector("#submit");
+    btn.disabled = true; btn.textContent = "Saving…";
+    try{
+      const created = await apiSend("POST", "/tests", draftTest);
+      await refreshData();
+      const savedId = created.id;
+      draftTest = null;
+      go("newtest_result", { justSubmittedId: savedId });
+    }catch(e){
+      toast("Couldn't save: " + e.message);
+      btn.disabled = false; btn.textContent = "Submit test";
+    }
+  };
+  return wrap;
+}
+
+/* ---- NEW TEST: RESULT ---- */
+function pageNewTestResult(){
+  const t = tests.find(x=>x.id===state.justSubmittedId);
+  const wrap = el(`<div></div>`);
+  if(!t){ wrap.appendChild(el(`<div class="empty">Test not found.</div>`)); return wrap; }
+  wrap.appendChild(el(`<h1>Test analysis</h1><p class="lead">${esc(subjectName(t.subject))} — ${esc(topicName(t.subject,t.topic))} — ${esc(chapterName(t.subject,t.topic,t.chapter))} · ${t.date}</p>`));
+
+  const pct = t.total? (t.correct/t.total*100) : 0;
+  const cls = classify(pct);
+  const score = el(`<div class="card"></div>`);
+  score.appendChild(el(`<div class="grid3">
+    <div><span class="section-tag">Score</span><h2>${t.correct}/${t.total}</h2></div>
+    <div><span class="section-tag">Accuracy</span><h2>${pct.toFixed(1)}%</h2></div>
+    <div><span class="section-tag">Result</span><h2>${pillFor(cls)}</h2></div>
+  </div>`));
+  wrap.appendChild(score);
+
+  const topicGroups = analyze(tests.filter(x=>x.subject===t.subject), x=>x.topic);
+
+  const card2 = el(`<div class="card"><h3>What to improve</h3></div>`);
+  const notes = [];
+  if(cls==="weak") notes.push("This chapter is currently weak — schedule focused revision before the next mock.");
+  if(cls==="avg") notes.push("This chapter is average — a couple more practice sets should push it to strong.");
+  if(cls==="strong") notes.push("Strong performance on this chapter — maintain with light periodic revision.");
+  if(t.wrong>0) notes.push(`You missed ${t.wrong} question(s) — review the mistake notes below before your next attempt.`);
+  const tGroup = topicGroups[t.topic];
+  if(tGroup && tGroup.trend < -8) notes.push(`Your accuracy in ${esc(topicName(t.subject,t.topic))} has been trending down recently — worth extra attention.`);
+  if(tGroup && tGroup.trend > 8) notes.push(`Your accuracy in ${esc(topicName(t.subject,t.topic))} is trending upward — keep the momentum.`);
+  const ul = el(`<ul></ul>`);
+  notes.forEach(n=> ul.appendChild(el(`<li style="margin-bottom:6px;">${n}</li>`)));
+  card2.appendChild(ul);
+  wrap.appendChild(card2);
+
+  if(t.mistakes && t.mistakes.length){
+    const card3 = el(`<div class="card"><h3>Mistake notes recorded</h3></div>`);
+    t.mistakes.forEach(m=>{
+      card3.appendChild(el(`<div style="margin-bottom:10px;"><strong>${esc(m.question)||"Question"}</strong><div class="small">${esc(m.remark)}</div></div>`));
+    });
+    wrap.appendChild(card3);
+  }
+
+  const btn = el(`<div class="btnrow"><button id="home2">Go to main page</button></div>`);
+  wrap.appendChild(btn);
+  btn.querySelector("#home2").onclick = ()=>go("home");
+  return wrap;
+}
+
+/* ---- PROGRESS HOME ---- */
+function pageProgressHome(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to main</button>`); back.onclick=()=>go("home");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Progress</h1><p class="lead">Choose how you'd like to view your performance.</p>`));
+  const grid = el(`<div class="menu-grid" style="grid-template-columns:1fr 1fr;"></div>`);
+  const a = el(`<button class="tile"><span class="num">A</span><h3>Overall performance</h3><p>All subjects, topics and chapters in one view.</p></button>`);
+  a.onclick = ()=>go("progress_overall");
+  const b = el(`<button class="tile"><span class="num">B</span><h3>Subject-wise performance</h3><p>Pick a subject to drill into topics and chapters.</p></button>`);
+  b.onclick = ()=>go("progress_subject", { subject: null });
+  grid.appendChild(a); grid.appendChild(b);
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+/* ---- PROGRESS: OVERALL ---- */
+let overallFilter = { level:"chapter", cls:"all" };
+function pageProgressOverall(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to progress</button>`); back.onclick=()=>go("progress");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Overall performance</h1><p class="lead">Across every subject, based on all logged tests.</p>`));
+
+  if(!tests.length){ wrap.appendChild(el(`<div class="empty">No tests logged yet. Add a test entry to see analysis here.</div>`)); return wrap; }
+
+  const chips1 = el(`<div class="chip-row"></div>`);
+  ["chapter","topic","subject"].forEach(lv=>{
+    const c = el(`<button class="chip ${overallFilter.level===lv?"active":""}">${lv[0].toUpperCase()+lv.slice(1)}-wise</button>`);
+    c.onclick = ()=>{ overallFilter.level = lv; go("progress_overall"); };
+    chips1.appendChild(c);
+  });
+  wrap.appendChild(chips1);
+
+  const chips2 = el(`<div class="chip-row"></div>`);
+  [["all","All"],["weak","Weak"],["avg","Average"],["strong","Strong"]].forEach(([v,label])=>{
+    const c = el(`<button class="chip ${overallFilter.cls===v?"active":""}">${label}</button>`);
+    c.onclick = ()=>{ overallFilter.cls = v; go("progress_overall"); };
+    chips2.appendChild(c);
+  });
+  wrap.appendChild(chips2);
+
+  let keyFn, nameFn;
+  if(overallFilter.level==="chapter"){
+    keyFn = t=>`${t.subject}|${t.topic}|${t.chapter}`;
+    nameFn = key=>{ const [s,tp,c]=key.split("|"); return `${subjectName(s)} / ${topicName(s,tp)} / ${chapterName(s,tp,c)}`; };
+  } else if(overallFilter.level==="topic"){
+    keyFn = t=>`${t.subject}|${t.topic}`;
+    nameFn = key=>{ const [s,tp]=key.split("|"); return `${subjectName(s)} / ${topicName(s,tp)}`; };
+  } else {
+    keyFn = t=>`${t.subject}`;
+    nameFn = key=> subjectName(key);
+  }
+  const groups = analyze(tests, keyFn);
+  let rows = Object.entries(groups).map(([key,g])=>({key, name:nameFn(key), ...g}));
+  if(overallFilter.cls !== "all") rows = rows.filter(r=>r.classification===overallFilter.cls);
+  rows.sort((a,b)=>a.weightedAcc-b.weightedAcc);
+
+  const card = el(`<div class="card"></div>`);
+  if(!rows.length){ card.appendChild(el(`<div class="empty">Nothing matches this filter.</div>`)); }
+  else{
+    const table = el(`<table><thead><tr><th>${overallFilter.level[0].toUpperCase()+overallFilter.level.slice(1)}</th><th>Accuracy</th><th>Tests</th><th>Status</th></tr></thead><tbody></tbody></table>`);
+    rows.forEach(r=>{
+      table.querySelector("tbody").appendChild(el(`
+        <tr>
+          <td>${esc(r.name)}</td>
+          <td style="width:160px;">${barFor(r.weightedAcc, r.classification)}<span class="small">${r.weightedAcc.toFixed(1)}%</span></td>
+          <td>${r.count}</td>
+          <td>${pillFor(r.classification)}</td>
+        </tr>`));
+    });
+    card.appendChild(table);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---- PROGRESS: SUBJECT-WISE ---- */
+let subjectFilter = { subject:null, level:"chapter", cls:"all" };
+function pageProgressSubject(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to progress</button>`); back.onclick=()=>go("progress");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Subject-wise performance</h1>`));
+
+  if(!subjectFilter.subject){
+    wrap.appendChild(el(`<p class="lead">Choose a subject to view its topics and chapters.</p>`));
+    const grid = el(`<div class="menu-grid"></div>`);
+    db.subjects.forEach(s=>{
+      const t = el(`<button class="tile"><h3>${esc(s.name)}</h3><p>${s.topics.length} topics</p></button>`);
+      t.onclick = ()=>{ subjectFilter.subject = s.id; go("progress_subject"); };
+      grid.appendChild(t);
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  const s = db.subjects.find(x=>x.id===subjectFilter.subject);
+  if(!s){ subjectFilter.subject = null; return pageProgressSubject(); }
+  const switchBtn = el(`<button class="backlink">Change subject</button>`); switchBtn.onclick=()=>{subjectFilter.subject=null; go("progress_subject");};
+  wrap.appendChild(el(`<p class="lead">${esc(s.name)}</p>`));
+  wrap.appendChild(switchBtn);
+
+  const subjectTests = tests.filter(t=>t.subject===s.id);
+  if(!subjectTests.length){ wrap.appendChild(el(`<div class="empty">No tests logged yet for ${esc(s.name)}.</div>`)); return wrap; }
+
+  const chips1 = el(`<div class="chip-row"></div>`);
+  ["chapter","topic"].forEach(lv=>{
+    const c = el(`<button class="chip ${subjectFilter.level===lv?"active":""}">${lv[0].toUpperCase()+lv.slice(1)}-wise</button>`);
+    c.onclick = ()=>{ subjectFilter.level = lv; go("progress_subject"); };
+    chips1.appendChild(c);
+  });
+  wrap.appendChild(chips1);
+  const chips2 = el(`<div class="chip-row"></div>`);
+  [["all","All"],["weak","Weak"],["avg","Average"],["strong","Strong"]].forEach(([v,label])=>{
+    const c = el(`<button class="chip ${subjectFilter.cls===v?"active":""}">${label}</button>`);
+    c.onclick = ()=>{ subjectFilter.cls = v; go("progress_subject"); };
+    chips2.appendChild(c);
+  });
+  wrap.appendChild(chips2);
+
+  let keyFn,nameFn;
+  if(subjectFilter.level==="chapter"){
+    keyFn = t=>`${t.topic}|${t.chapter}`;
+    nameFn = key=>{ const [tp,c]=key.split("|"); return `${topicName(s.id,tp)} / ${chapterName(s.id,tp,c)}`; };
+  } else {
+    keyFn = t=>`${t.topic}`;
+    nameFn = key=> topicName(s.id, key);
+  }
+  const groups = analyze(subjectTests, keyFn);
+  let rows = Object.entries(groups).map(([key,g])=>({key,name:nameFn(key),...g}));
+  if(subjectFilter.cls!=="all") rows = rows.filter(r=>r.classification===subjectFilter.cls);
+  rows.sort((a,b)=>a.weightedAcc-b.weightedAcc);
+
+  const card = el(`<div class="card"></div>`);
+  if(!rows.length) card.appendChild(el(`<div class="empty">Nothing matches this filter.</div>`));
+  else{
+    const table = el(`<table><thead><tr><th>${subjectFilter.level[0].toUpperCase()+subjectFilter.level.slice(1)}</th><th>Accuracy</th><th>Tests</th><th>Trend</th><th>Status</th></tr></thead><tbody></tbody></table>`);
+    rows.forEach(r=>{
+      const trendTxt = r.trend>3?"↑ improving":r.trend<-3?"↓ declining":"→ steady";
+      table.querySelector("tbody").appendChild(el(`
+        <tr>
+          <td>${esc(r.name)}</td>
+          <td style="width:160px;">${barFor(r.weightedAcc,r.classification)}<span class="small">${r.weightedAcc.toFixed(1)}%</span></td>
+          <td>${r.count}</td>
+          <td class="small">${trendTxt}</td>
+          <td>${pillFor(r.classification)}</td>
+        </tr>`));
+    });
+    card.appendChild(table);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---- MODIFY HOME ---- */
+function pageModifyHome(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to main</button>`); back.onclick=()=>go("home");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Modify</h1><p class="lead">Edit your test history, or manage subjects/topics/chapters.</p>`));
+  const grid = el(`<div class="menu-grid" style="grid-template-columns:1fr 1fr;"></div>`);
+  const a = el(`<button class="tile"><h3>Modifying test entries</h3><p>Edit or delete a previously logged test.</p></button>`);
+  a.onclick = ()=>go("modify_entries");
+  const b = el(`<button class="tile"><h3>Update the test-info database</h3><p>Add or remove subjects, topics and chapters.</p></button>`);
+  b.onclick = ()=>go("modify_db");
+  grid.appendChild(a); grid.appendChild(b);
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+/* ---- MODIFY: TEST ENTRIES LIST ---- */
+function pageModifyEntries(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to modify</button>`); back.onclick=()=>go("modify");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Test history</h1>`));
+  if(!tests.length){ wrap.appendChild(el(`<div class="empty">No tests logged yet.</div>`)); return wrap; }
+
+  const card = el(`<div class="card"></div>`);
+  const table = el(`<table><thead><tr><th>Date</th><th>Subject / Chapter</th><th>Score</th><th></th></tr></thead><tbody></tbody></table>`);
+  [...tests].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(t=>{
+    const row = el(`<tr>
+      <td>${t.date}</td>
+      <td>${esc(subjectName(t.subject))} — ${esc(chapterName(t.subject,t.topic,t.chapter))}</td>
+      <td>${t.correct}/${t.total}</td>
+      <td style="white-space:nowrap;"><button class="iconbtn edit">Edit</button> <button class="iconbtn danger del">Delete</button></td>
+    </tr>`);
+    row.querySelector(".edit").onclick = ()=> go("modify_edit", { editId: t.id });
+    row.querySelector(".del").onclick = async ()=>{
+      if(confirm("Delete this test entry? This cannot be undone.")){
+        try{
+          await apiSend("DELETE", "/tests/" + t.id);
+          await refreshData();
+          toast("Test entry deleted");
+          go("modify_entries");
+        }catch(e){ toast("Couldn't delete: " + e.message); }
+      }
+    };
+    table.querySelector("tbody").appendChild(row);
+  });
+  card.appendChild(table);
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---- MODIFY: EDIT ENTRY ---- */
+function pageModifyEditEntry(){
+  const t = tests.find(x=>x.id===state.editId);
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to test history</button>`); back.onclick=()=>go("modify_entries");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Edit test entry</h1>`));
+  if(!t){ wrap.appendChild(el(`<div class="empty">Entry not found.</div>`)); return wrap; }
+
+  const card = el(`<div class="card"></div>`);
+  card.appendChild(el(`<div class="field"><label>Date</label><input type="date" id="e_date" value="${t.date}"></div>`));
+  const subOpts = db.subjects.map(s=>`<option value="${s.id}" ${s.id===t.subject?"selected":""}>${esc(s.name)}</option>`).join("");
+  card.appendChild(el(`<div class="field"><label>Subject</label><select id="e_subject">${subOpts}</select></div>`));
+  const topicSel = el(`<div class="field"><label>Topic</label><select id="e_topic"></select></div>`);
+  const chapSel = el(`<div class="field"><label>Chapter</label><select id="e_chapter"></select></div>`);
+  card.appendChild(topicSel); card.appendChild(chapSel);
+
+  function fillTopics(){
+    const s = db.subjects.find(s=>s.id===card.querySelector("#e_subject").value);
+    card.querySelector("#e_topic").innerHTML = (s?s.topics:[]).map(tp=>`<option value="${tp.id}" ${tp.id===t.topic?"selected":""}>${esc(tp.name)}</option>`).join("");
+    fillChapters();
+  }
+  function fillChapters(){
+    const s = db.subjects.find(s=>s.id===card.querySelector("#e_subject").value);
+    const tp = s && s.topics.find(x=>x.id===card.querySelector("#e_topic").value);
+    card.querySelector("#e_chapter").innerHTML = (tp?tp.chapters:[]).map(c=>`<option value="${c.id}" ${c.id===t.chapter?"selected":""}>${esc(c.name)}</option>`).join("");
+  }
+  card.querySelector("#e_subject").addEventListener("change", fillTopics);
+  card.querySelector("#e_topic").addEventListener("change", fillChapters);
+
+  const g3 = el(`<div class="grid3"></div>`);
+  g3.appendChild(el(`<div class="field"><label>Total</label><input type="number" id="e_total" value="${t.total}"></div>`));
+  g3.appendChild(el(`<div class="field"><label>Correct</label><input type="number" id="e_correct" value="${t.correct}"></div>`));
+  g3.appendChild(el(`<div class="field"><label>Wrong</label><input type="number" id="e_wrong" value="${t.wrong}"></div>`));
+  card.appendChild(g3);
+  wrap.appendChild(card);
+
+  setTimeout(fillTopics,0);
+
+  const btnrow = el(`<div class="btnrow"><button id="save">Save changes</button></div>`);
+  wrap.appendChild(btnrow);
+  btnrow.querySelector("#save").onclick = async ()=>{
+    const btn = btnrow.querySelector("#save");
+    btn.disabled = true; btn.textContent = "Saving…";
+    try{
+      const payload = {
+        date: card.querySelector("#e_date").value,
+        subject: card.querySelector("#e_subject").value,
+        topic: card.querySelector("#e_topic").value,
+        chapter: card.querySelector("#e_chapter").value,
+        total: parseInt(card.querySelector("#e_total").value||"0",10),
+        correct: parseInt(card.querySelector("#e_correct").value||"0",10),
+        wrong: parseInt(card.querySelector("#e_wrong").value||"0",10),
+        mistakes: t.mistakes || []
+      };
+      await apiSend("PUT", "/tests/" + t.id, payload);
+      await refreshData();
+      toast("Saved — updated across the app");
+      go("modify_entries");
+    }catch(e){
+      toast("Couldn't save: " + e.message);
+      btn.disabled = false; btn.textContent = "Save changes";
+    }
+  };
+  return wrap;
+}
+
+/* ---- MODIFY: DB TREE ---- */
+function pageModifyDB(){
+  const wrap = el(`<div></div>`);
+  const back = el(`<button class="backlink">&larr; Back to modify</button>`); back.onclick=()=>go("modify");
+  wrap.appendChild(back);
+  wrap.appendChild(el(`<h1>Test-info database</h1><p class="lead">Subject &rarr; Topic &rarr; Chapter. Changes apply everywhere immediately.</p>`));
+
+  const card = el(`<div class="card"></div>`);
+  db.subjects.forEach(s=>{
+    const sRow = el(`<div class="treeitem"><strong>${esc(s.name)}</strong><span><button class="iconbtn addtopic">+ Topic</button> <button class="iconbtn danger delsub">Delete</button></span></div>`);
+    sRow.querySelector(".addtopic").onclick = async ()=>{
+      const name = prompt("New topic name for " + s.name + ":");
+      if(name && name.trim()){
+        try{ await apiSend("POST","/topics",{subject_id:s.id, name:name.trim()}); await refreshData(); go("modify_db"); }
+        catch(e){ toast("Couldn't add topic: " + e.message); }
+      }
+    };
+    sRow.querySelector(".delsub").onclick = async ()=>{
+      if(confirm(`Delete subject "${s.name}" and all its topics/chapters?`)){
+        try{ await apiSend("DELETE","/subjects/"+s.id); await refreshData(); go("modify_db"); }
+        catch(e){ toast("Couldn't delete: " + e.message); }
+      }
+    };
+    card.appendChild(sRow);
+    s.topics.forEach(tp=>{
+      const tRow = el(`<div class="treeitem indent1"><span>${esc(tp.name)}</span><span><button class="iconbtn addchap">+ Chapter</button> <button class="iconbtn danger deltopic">Delete</button></span></div>`);
+      tRow.querySelector(".addchap").onclick = async ()=>{
+        const name = prompt("New chapter name for " + tp.name + ":");
+        if(name && name.trim()){
+          try{ await apiSend("POST","/chapters",{topic_id:tp.id, name:name.trim()}); await refreshData(); go("modify_db"); }
+          catch(e){ toast("Couldn't add chapter: " + e.message); }
+        }
+      };
+      tRow.querySelector(".deltopic").onclick = async ()=>{
+        if(confirm(`Delete topic "${tp.name}" and its chapters?`)){
+          try{ await apiSend("DELETE","/topics/"+tp.id); await refreshData(); go("modify_db"); }
+          catch(e){ toast("Couldn't delete: " + e.message); }
+        }
+      };
+      card.appendChild(tRow);
+      tp.chapters.forEach(c=>{
+        const cRow = el(`<div class="treeitem indent2"><span class="small">${esc(c.name)}</span><span><button class="iconbtn danger delchap">Delete</button></span></div>`);
+        cRow.querySelector(".delchap").onclick = async ()=>{
+          if(confirm(`Delete chapter "${c.name}"?`)){
+            try{ await apiSend("DELETE","/chapters/"+c.id); await refreshData(); go("modify_db"); }
+            catch(e){ toast("Couldn't delete: " + e.message); }
+          }
+        };
+        card.appendChild(cRow);
+      });
+    });
+  });
+  wrap.appendChild(card);
+
+  const addSub = el(`<div class="btnrow"><button id="addsub">+ Add subject</button></div>`);
+  addSub.querySelector("#addsub").onclick = async ()=>{
+    const name = prompt("New subject name:");
+    if(name && name.trim()){
+      try{ await apiSend("POST","/subjects",{name:name.trim()}); await refreshData(); go("modify_db"); }
+      catch(e){ toast("Couldn't add subject: " + e.message); }
+    }
+  };
+  wrap.appendChild(addSub);
+  return wrap;
+}
+
+/* ---------------- BOOT ---------------- */
+refreshData()
+  .then(()=>{ render(); })
+  .catch(err=>{ loadError = err.message; render(); });
+</script>
+</body>
+</html>
